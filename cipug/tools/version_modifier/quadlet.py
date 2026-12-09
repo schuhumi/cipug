@@ -164,6 +164,14 @@ class ContainerFile(SystemdUnitFile):
         # (ContainerName= only names the container itself.)
         return self.path.stem + ".service"
 
+    @property
+    def pod(self) -> str | None:
+        # The pod unit file this container belongs to (Pod=...), if any.
+        for entry in self.container:
+            if isinstance(entry, SystemdUnitKeyValue) and entry.name == "Pod":
+                return entry.value
+        return None
+
 
 class Quadlet(VersionModifierTool):
     @classmethod

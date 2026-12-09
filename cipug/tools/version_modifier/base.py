@@ -26,8 +26,12 @@ class ContainerVersion:
         tagged: str,
         hashed: str | None,
     ) -> "ContainerVersion":
-        image, tag = tagged.split(":")
-        if hashed is None:
+        if ":" in tagged:
+            image, tag = tagged.split(":")
+        else:
+            image=tagged
+            tag="latest"
+        if (hashed is None) or ("@sha256:" not in hashed):
             hash_current = None
         else:
             image_h, hash_current = hashed.split("@sha256:")

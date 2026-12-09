@@ -156,11 +156,32 @@ class QuadletTool(ContainerTool):
         return ret
 
     def get_units(self, svc: Service) -> list[str]:
+        # Units of a service: all container units plus the pod units they
+        # belong to (a Pod= reference names a .pod file whose quadlet unit is
+        # "<stem>-pod.service"). Pod units are listed once, before their
+        # containers, and are part of start/stop/restart transactions:
+        # quadlet-generated containers use BindsTo= on their pod unit, so
+        # restarting only the containers leaves the pod inactive (the infra
+        # container exits with the last member) and the container start jobs
+        # then fail with result 'dependency'.
         units: list[str] = []
-        for each in get_quadlet_dir(svc.path).glob("*.container"):
+        for each in sorted(get_quadlet_dir(svc.path).glob("*.container")):
             cf = ContainerFile(each)
+            pod_unit = self._pod_unit(cf)
+            if pod_unit is not None and pod_unit not in units:
+                units.append(pod_unit)
             units.append(cf.container_name)
         return units
+
+    @staticmethod
+    def _pod_unit(cf: ContainerFile) -> str | None:
+        # Pod= may reference a .pod file managed in the same quadlet dir;
+        # quadlet generates a "<stem>-pod.service" unit for it. A plain pod
+        # name (not a file) is not managed by us -> None.
+        pod = cf.pod
+        if pod is None or not pod.endswith(".pod"):
+            return None
+        return f"{Path(pod).stem}-pod.service"
 
     def _cmd(self, svc: Service, cmd: str) -> Success:
         ret = subprocess.run(
@@ -221,7 +242,7 @@ class QuadletTool(ContainerTool):
             if image_hashed is None:
                 continue
             cp = subprocess.run(
-                [*self.config["CONTAINER_TOOL"].split(" "), "pull", image_hashed],
+                [*self.config["CONTAINER_TOOL"].split(" "), "pull", "--quiet", image_hashed],
                 check=False
             )
             ret = cp.returncode
