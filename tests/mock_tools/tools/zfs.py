@@ -16,7 +16,7 @@ class Zfs(MockTool):
                         "zfs-kmod-2.1.5-1ubuntu6~22.04.1\n"
                     )
                 )
-            case ["list", "-H", "-o", "name", path]:
+            case ["list", "-H", "-o", "name" | "name,mountpoint" as columns, path]:
                 # Mock finding dataset for path
                 # Allow any path, just derive a dataset name
                 if "error_service" in path:
@@ -24,8 +24,10 @@ class Zfs(MockTool):
 
                 # Derive dataset name from path for valid cases
                 # e.g. /tmp/xyz/services/fake_service -> tank/services/fake_service
-                service_name = Path(path).name
-                return Action(stdout=f"tank/services/{service_name}\n")
+                dataset, mountpoint = f"tank/services/{Path(path).name}", path
+                if "plain_folder" in path:  # Not a dataset itself -> zfs reports the one containing it
+                    dataset, mountpoint = "tank/services", str(Path(path).parent)
+                return Action(stdout=f"{dataset}\t{mountpoint}\n" if "mountpoint" in columns else f"{dataset}\n")
             case ["list", "-t", "snapshot", "-H", "-o", "name,creation", "-p", "-d", "1", dataset]:
                 # Mock listing snapshots
                 if "error_service" in dataset:
@@ -51,7 +53,7 @@ class Zfs(MockTool):
                     f"{dataset}@other-snapshot\t{t2}\n"
                 ))
 
-            case ["snapshot", snapshot_name]:
+            case ["snapshot", snapshot_name] | ["snapshot", "-r", snapshot_name]:
                 # Mock creating snapshot
                 if "@" in snapshot_name:
                     conf_dir = os.environ.get("MOCK_TOOL_ZFS_ENV_CONF")

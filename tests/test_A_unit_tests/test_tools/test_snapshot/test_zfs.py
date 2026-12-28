@@ -41,12 +41,12 @@ def test_zfs_snapshot():
 
         # Check list command
         assert log[1].name == "zfs"
-        assert log[1].argv[1:] == ["list", "-H", "-o", "name", str(service_example)]
+        assert log[1].argv[1:] == ["list", "-H", "-o", "name,mountpoint", str(service_example)]
 
         # Check snapshot command
         assert log[2].name == "zfs"
-        assert log[2].argv[1] == "snapshot"
-        snapshot_name = log[2].argv[2]
+        assert log[2].argv[1:3] == ["snapshot", "-r"]
+        snapshot_name = log[2].argv[3]
         # Verify format: tank/services/immich@cipug-YYYY-MM-DD-HHMM
         assert snapshot_name.startswith("tank/services/immich@cipug-")
 
@@ -64,6 +64,15 @@ def test_zfs_snapshot():
         assert log[4].argv[1:] == [
             "list", "-t", "snapshot", "-H", "-o", "name,creation", "-p", "-d", "1", "tank/services/immich"
         ]
+
+        # Test plain folder: must not recurse into the other services of the parent dataset
+        plain_folder = test_services / "plain_folder"
+        plain_folder.mkdir()
+        tool.create_snapshot(Service(plain_folder), "msg")
+        cmdline = e.log[-1].cmdline
+        assert cmdline[:2] == ["zfs", "snapshot"]
+        assert len(cmdline) == 3
+        assert cmdline[2].startswith("tank/services@cipug-")
 
         # Test failure: Path does not exist
         with pytest.raises(Exception) as excinfo:

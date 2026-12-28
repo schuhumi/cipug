@@ -37,12 +37,12 @@ Besides from doing a snapshot and restarting the service, the big appeal with th
 
 ## Installation
 
-You need to have skopeo, snapper and docker-compose or podman-compose installed. You need to organize your services in the way that is described in the "How it works" section. And you need Python >= 3.10 to run cipug.py, but no virtual environment with additional dependencies. It all works with what is included in Python :)
+You need to have skopeo, snapper (or ZFS, see `CIPUG_SNAPSHOT_TOOL`) and docker-compose or podman-compose installed. You need to organize your services in the way that is described in the "How it works" section. And you need Python >= 3.10 to run cipug.py, but no virtual environment with additional dependencies. It all works with what is included in Python :)
 
 ## Modes of Operation
 
  - `cipug.sh --update` or without arguments: perform updates as described above
- - `cipug.sh --check-snapshots`: check for existence of recent snapshots. Currently cipug supports snapper snapshots and [btrbk](https://github.com/digint/btrbk) snapshots. Their location relative to each service subvolume as well as their maximum allowed age can be configured with the variables below.
+ - `cipug.sh --check-snapshots`: check for existence of recent snapshots. Currently cipug supports snapper snapshots, [btrbk](https://github.com/digint/btrbk) snapshots and the ZFS snapshots made by cipug itself. Their location relative to each service subvolume as well as their maximum allowed age can be configured with the variables below.
 
 ## Configuration
 
@@ -74,9 +74,11 @@ Name | Purpose | Values | Default
 `CIPUG_SERVICE_STOP_START` | Whether to stop services before and start them up again after an image update | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `true`
 `CIPUG_STOP_START_METHOD` | Choose how to restart containers. This enables the use of systemd integration for podman compose. | `compose`: use `$CIPUG_COMPOSE_TOOL down` and `$CIPUG_COMPOSE_TOOL up -d`.<br/> `systemd-system` or `systemd-user`: use `systemctl [--user] restart $CIPUG_COMPOSE_TOOL@<service name>` | `compose`
 `CIPUG_SERVICE_SNAPSHOT` | Whether to create a snapshot using snapper before setting up a new container image | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `true`
+`CIPUG_SNAPSHOT_TOOL` | What to create snapshots with. With `zfs`, each service should be its own dataset; its child datasets are included in the snapshot. | `snapper`, `zfs` | `snapper`
 `CIPUG_PRUNE_IMAGES` | Whether to prune images | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `true`
 `CIPUG_VERBOSITY` | Sets exhaustiveness of logs | `0` = just errors, `1` = normal, `2` = verbose, `3` = highly verbose | `1`
 `CIPUG_CACHE_DURATION` | cipug caches image-tag resolutions to not exhaust docker-hub's rate limit so quickly | integer amount of seconds | `3600` (1h)
 `CIPUG_CACHE_LOCATION` | location where to store the cache in the form of a json file | some path | `<tmp-directory>/cipug_cache.json`
 `CIPUG_SNAPSHOTS_DIR_SNAPPER` and `CIPUG_SNAPSHOTS_DIR_BTRBK` | location of the respective snapshots | path relative to each service | *unset*
-`CIPUG_SNAPSHOTS_MAX_AGE_SNAPPER` and `CIPUG_SNAPSHOTS_MAX_AGE_BTRBK` | maximum allowed age of snapshots | hours (integer or floating point) | `1.5` and `36`
+`CIPUG_SNAPSHOTS_ENABLE_ZFS` | Whether `--check-snapshots` checks for ZFS snapshots made by cipug | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `false`
+`CIPUG_SNAPSHOTS_MAX_AGE_SNAPPER`, `CIPUG_SNAPSHOTS_MAX_AGE_BTRBK` and `CIPUG_SNAPSHOTS_MAX_AGE_ZFS` | maximum allowed age of snapshots | hours (integer or floating point) | `1.5`, `36` and `1.5`
