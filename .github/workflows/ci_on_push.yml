@@ -90,6 +90,8 @@ jobs:
           # Setup ZFS
           truncate -s 2G /tmp/zfs-test.img
           sudo zpool create testpool /tmp/zfs-test.img
+          # udev does not reliably make this accessible to non-root users in time
+          sudo chmod a+rw /dev/zfs
           sudo zfs allow runner snapshot,mount testpool
           sudo chmod a+rwx /testpool
 
