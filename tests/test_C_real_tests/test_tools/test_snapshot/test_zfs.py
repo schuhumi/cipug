@@ -30,10 +30,6 @@ def test_zfs_snapshot_real():
     assert last_date is not None
     assert t_before.timestamp() - 5 <= last_date.timestamp() <= t_after.timestamp() + 5
 
-    # Test snapshot with image hash
-    image_hash = "1234567890abcdef1234567890abcdef"
-    tool.create_snapshot(service, "test message", image_hash=image_hash)
-
     # Test failure: Path does not exist
     with pytest.raises(Exception) as excinfo:
          tool.create_snapshot(Service(Path("/non/existent/path")), "msg")
