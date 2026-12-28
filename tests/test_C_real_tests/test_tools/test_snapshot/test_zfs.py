@@ -1,4 +1,5 @@
 import os
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +30,12 @@ def test_zfs_snapshot_real():
     last_date = tool.get_last_snapshot_date(service)
     assert last_date is not None
     assert t_before.timestamp() - 5 <= last_date.timestamp() <= t_after.timestamp() + 5
+
+    # Child datasets need to be part of the snapshot
+    child_snapshots = subprocess.check_output(
+        ["zfs", "list", "-t", "snapshot", "-H", "-o", "name", "-d", "1", "testpool/child"], text=True
+    )
+    assert "testpool/child@cipug-" in child_snapshots
 
     # Test failure: Path does not exist
     with pytest.raises(Exception) as excinfo:

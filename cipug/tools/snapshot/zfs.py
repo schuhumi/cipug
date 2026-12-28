@@ -1,5 +1,6 @@
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
 from cipug import exit_code
 from cipug.log import log
@@ -37,10 +38,10 @@ class Zfs(SnapshotCreationTool, SnapshotCheckTool):
              raise FileNotFoundError(f"Service path {service.path} does not exist")
 
         # Determine dataset for path using 'zfs list'
-        # zfs list -H -o name /path/to/mountpoint
+        # zfs list -H -o name,mountpoint /path/to/mountpoint
         try:
-            dataset_cmd = ["zfs", "list", "-H", "-o", "name", str(service.path)]
-            dataset = subprocess.check_output(dataset_cmd, text=True).strip()
+            dataset_cmd = ["zfs", "list", "-H", "-o", "name,mountpoint", str(service.path)]
+            dataset, mountpoint = subprocess.check_output(dataset_cmd, text=True).rstrip("\n").split("\t")
         except subprocess.CalledProcessError as e:
              raise Exception(f"Could not determine ZFS dataset for path {service.path}: {e}")
 
@@ -49,9 +50,18 @@ class Zfs(SnapshotCreationTool, SnapshotCheckTool):
 
         full_snapshot_name = f"{dataset}@{snapshot_suffix}"
 
-        log(f"Creating ZFS snapshot {full_snapshot_name}...")
-
-        cmd = ["zfs", "snapshot", full_snapshot_name]
+        cmd = ["zfs", "snapshot"]
+        # For a plain folder, zfs reports the dataset containing it. Going recursive there would snapshot
+        # unrelated datasets, like all the other services.
+        if Path(mountpoint).resolve() == service.path.resolve():
+            cmd.append("-r")
+            log(f"Creating ZFS snapshot {full_snapshot_name} including child datasets...")
+        else:
+            log(
+                f"{service.path} is not the mountpoint of dataset {dataset}. "
+                f"Creating ZFS snapshot {full_snapshot_name} without child datasets..."
+            )
+        cmd.append(full_snapshot_name)
 
         completed_process = subprocess.run(cmd, check=False, capture_output=True, text=True)
         if completed_process.returncode != 0:
