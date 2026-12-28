@@ -2,8 +2,36 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from cipug.resolver import Image_Version_Resolver
+from cipug.utils import check_dependencies
 from tests.mock_tools import Skopeo as SkopeoMock
 from tests.mock_tools.environment import Environment, LogEntry
+
+
+def test_skopeo_tool_with_arguments():
+    # "env skopeo" stands in for a command with arguments like "docker run --rm quay.io/skopeo/stable"
+    tmp_ctx = TemporaryDirectory()
+    tmp_path = Path(tmp_ctx.name)
+
+    with Environment(
+        tools = [SkopeoMock],
+        env_overwrites = {
+            "CIPUG_SKOPEO_TOOL": "env skopeo",
+            "CIPUG_SERVICE_STOP_START": "false",  # No compose tool needed
+            "CIPUG_CACHE_LOCATION": str(tmp_path / "cipug_test_cache.json"),
+            "CIPUG_SERVICES_ROOT": str(tmp_path),  # Not needed for the test, but Config() checks for it
+        },
+        tmp_ctx = tmp_ctx  # reuse the temporary directory for the environment
+    ) as e:
+        check_dependencies()
+        assert e.log == []  # Only "env" is looked for, skopeo doesn't need to be installed
+
+        image_tagged = "ghcr.io/immich-app/immich-server:release"
+        assert Image_Version_Resolver().resolve_image_version(image_tagged).startswith(
+            "ghcr.io/immich-app/immich-server@sha256:"
+        )
+        assert [entry.cmdline for entry in e.log] == [
+            ["skopeo", "inspect", "--no-tags", f"docker://{image_tagged}"]
+        ]
 
 
 def test_skopeo():

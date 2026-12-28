@@ -64,7 +64,7 @@ def get_services() -> list[Service]:
 def check_dependencies():
     """Check if the required utilities can be run"""
     config = Config()
-    tools = ["skopeo"]
+    tools = [config["SKOPEO_TOOL"].split(" ")[0]]
 
     if config["SERVICE_STOP_START"]:
         tools.append(config["COMPOSE_TOOL"].split(" ")[0])
