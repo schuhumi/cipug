@@ -25,6 +25,7 @@ class Image_Version_Resolver:
         config = Config()
         self.cache_file = config["CACHE_LOCATION"]
         self.cache_duration = config["CACHE_DURATION"]
+        self.skopeo_tool = config["SKOPEO_TOOL"]
         self.cache: dict[str, CacheEntry] = {}
         log.vverbose(f"Image-Version-Resolver cache file is set to {self.cache_file}")
         if self.cache_file.is_file(): # A cache file exists already
@@ -86,7 +87,7 @@ class Image_Version_Resolver:
 
         # If there's no cache entry, or it is incomplete, or too old:
         info = json.loads(
-            subprocess.check_output(["skopeo", "inspect", "--no-tags", "docker://"+name])
+            subprocess.check_output([*self.skopeo_tool.split(" "), "inspect", "--no-tags", "docker://"+name])
         )
         result = f'{info["Name"]}@{info["Digest"]}'
 

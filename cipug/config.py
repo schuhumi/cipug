@@ -57,6 +57,7 @@ class Config(dict[str, Any]):
             "SERVICES_FILTER_EXCLUDE": ("", str),
             "COMPOSE_TOOL": ("podman-compose", str),
             "CONTAINER_TOOL": ("podman", str),
+            "SKOPEO_TOOL": ("skopeo", str),
             "SERVICE_STOP_START": ("true", Str2Bool),
             "STOP_START_METHOD": ("compose", Literally(["compose", "systemd-system", "systemd-user"])),
             "SERVICE_SNAPSHOT": ("true", Str2Bool),

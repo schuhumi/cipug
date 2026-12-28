@@ -39,6 +39,8 @@ Besides from doing a snapshot and restarting the service, the big appeal with th
 
 You need to have skopeo, snapper and docker-compose or podman-compose installed. You need to organize your services in the way that is described in the "How it works" section. And you need Python >= 3.10 to run cipug.py, but no virtual environment with additional dependencies. It all works with what is included in Python :)
 
+Instead of installing skopeo, you can also run it as a container, see `CIPUG_SKOPEO_TOOL`.
+
 ## Modes of Operation
 
  - `cipug.sh --update` or without arguments: perform updates as described above
@@ -71,6 +73,7 @@ Name | Purpose | Values | Default
 `CIPUG_ENV_FILE_NAME` | What environment file to look out for at each service | Just the filename. This means all services need to have the same environment-file filename! | `.env`
 `CIPUG_COMPOSE_TOOL` | Used to stop (`down`) and start (`up -d`) services | `podman-compose`, `docker-compose`, `docker compose` or any other such tool| `podman-compose`
 `CIPUG_CONTAINER_TOOL` | Used to prune the images | `podman`, `docker` or any such tool | `podman`
+`CIPUG_SKOPEO_TOOL` | Used to resolve image tags. Allows running skopeo as a container instead of installing it | `skopeo`, `docker run --rm quay.io/skopeo/stable` or similar | `skopeo`
 `CIPUG_SERVICE_STOP_START` | Whether to stop services before and start them up again after an image update | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `true`
 `CIPUG_STOP_START_METHOD` | Choose how to restart containers. This enables the use of systemd integration for podman compose. | `compose`: use `$CIPUG_COMPOSE_TOOL down` and `$CIPUG_COMPOSE_TOOL up -d`.<br/> `systemd-system` or `systemd-user`: use `systemctl [--user] restart $CIPUG_COMPOSE_TOOL@<service name>` | `compose`
 `CIPUG_SERVICE_SNAPSHOT` | Whether to create a snapshot using snapper before setting up a new container image | `true`/`false`, `0/`/`1` or `yes`/`no` (case insensitive) | `true`
